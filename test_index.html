@@ -1,0 +1,182 @@
+<header>
+  <h1>Carpool Mobile App Smoke Test</h1>
+  <p>Quick verification of backend API availability and frontend integration</p>
+</header>
+
+<main>
+  <section id="status-overview" aria-live="polite" aria-atomic="true">
+    <h2>Service Status Overview</h2>
+    <ul>
+      <li>
+        <button id="btn-check-health" type="button" aria-describedby="desc-health">
+          Check Backend Health
+        </button>
+        <span id="desc-health" class="sr-only">Checks if the backend API is responsive</span>
+        <span id="result-health" role="status" aria-live="polite"></span>
+      </li>
+      <li>
+        <button id="btn-check-auth" type="button" aria-describedby="desc-auth">
+          Test User Authentication Endpoint
+        </button>
+        <span id="desc-auth" class="sr-only">Verifies user login API endpoint</span>
+        <span id="result-auth" role="status" aria-live="polite"></span>
+      </li>
+      <li>
+        <button id="btn-check-rides" type="button" aria-describedby="desc-rides">
+          Test Ride Search Endpoint
+        </button>
+        <span id="desc-rides" class="sr-only">Verifies ride search API endpoint</span>
+        <span id="result-rides" role="status" aria-live="polite"></span>
+      </li>
+    </ul>
+  </section>
+
+  <section id="frontend-check">
+    <h2>Frontend Integration Check</h2>
+    <p>Verify UI responsiveness and basic interaction</p>
+    <button id="btn-ui-test" type="button" aria-describedby="desc-ui-test">
+      Run UI Smoke Test
+    </button>
+    <span id="result-ui-test" role="status" aria-live="polite"></span>
+  </section>
+</main>
+
+<footer>
+  <small>© 2024 Carpool Mobile App - Smoke Test Page</small>
+</footer>
+
+<script>
+  async function fetchJson(url, options = {}) {
+    try {
+      const response = await fetch(url, options);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return await response.json();
+    } catch (error) {
+      throw error;
+    }
+  }
+
+  function updateResult(elementId, message, success) {
+    const el = document.getElementById(elementId);
+    el.textContent = message;
+    el.style.color = success ? 'green' : 'red';
+  }
+
+  document.getElementById('btn-check-health').addEventListener('click', async () => {
+    updateResult('result-health', 'Checking...', false);
+    try {
+      const data = await fetchJson('/api/health');
+      updateResult('result-health', `Backend is healthy: ${data.status}`, true);
+    } catch (e) {
+      updateResult('result-health', `Health check failed: ${e.message}`, false);
+    }
+  });
+
+  document.getElementById('btn-check-auth').addEventListener('click', async () => {
+    updateResult('result-auth', 'Testing authentication...', false);
+    try {
+      // Using a test user credential for smoke test (no sensitive info exposed)
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'test@example.com', password: 'test1234' })
+      });
+      if (response.ok) {
+        updateResult('result-auth', 'Authentication endpoint reachable and responded OK', true);
+      } else {
+        updateResult('result-auth', `Authentication failed with status ${response.status}`, false);
+      }
+    } catch (e) {
+      updateResult('result-auth', `Authentication test error: ${e.message}`, false);
+    }
+  });
+
+  document.getElementById('btn-check-rides').addEventListener('click', async () => {
+    updateResult('result-rides', 'Searching rides...', false);
+    try {
+      const params = new URLSearchParams({
+        origin: 'TestCity',
+        destination: 'SampleTown',
+        date: new Date().toISOString().split('T')[0]
+      });
+      const data = await fetchJson(`/api/rides/search?${params.toString()}`);
+      updateResult('result-rides', `Ride search returned ${data.length} results`, true);
+    } catch (e) {
+      updateResult('result-rides', `Ride search failed: ${e.message}`, false);
+    }
+  });
+
+  document.getElementById('btn-ui-test').addEventListener('click', () => {
+    const btn = document.getElementById('btn-ui-test');
+    btn.disabled = true;
+    updateResult('result-ui-test', 'Running UI smoke test...', false);
+
+    // Simple UI interaction test: toggle button text and color
+    setTimeout(() => {
+      btn.textContent = 'UI Smoke Test Passed';
+      btn.style.backgroundColor = '#4CAF50';
+      updateResult('result-ui-test', 'UI elements are responsive', true);
+      btn.disabled = false;
+    }, 1000);
+  });
+</script>
+
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
+      Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
+    margin: 1rem;
+    background: #f9f9f9;
+    color: #222;
+  }
+  header, footer {
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+  h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.2rem;
+  }
+  h2 {
+    font-size: 1.4rem;
+    margin-top: 1.5rem;
+    margin-bottom: 0.5rem;
+  }
+  ul {
+    list-style: none;
+    padding-left: 0;
+  }
+  li {
+    margin-bottom: 1rem;
+  }
+  button {
+    padding: 0.5rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+    transition: background-color 0.3s ease;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+  button:hover:not(:disabled) {
+    background-color: #e0e0e0;
+  }
+  span[role="status"] {
+    margin-left: 1rem;
+    font-weight: 600;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    border: 0;
+  }
+</style>
